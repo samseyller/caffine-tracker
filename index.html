@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caffeine Tracker</title>
+  <meta name="description" content="Track caffeine intake, estimate remaining caffeine, and visualize levels throughout the day.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Static daily intake dashboard</p>
+        <h1>Caffeine Tracker</h1>
+        <p class="hero-text">
+          Log each drink, estimate how much caffeine is still active in your system,
+          and see how your intake changes across the day.
+        </p>
+      </div>
+      <div class="hero-panel">
+        <p class="hero-panel-label">Model</p>
+        <p class="hero-panel-value">Exponential decay</p>
+        <p class="hero-panel-meta">Stored in your browser with localStorage</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel form-panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">New entry</p>
+            <h2>Add caffeine dose</h2>
+          </div>
+          <p class="section-note">All times use your local device clock.</p>
+        </div>
+
+        <form id="entry-form" novalidate>
+          <div class="form-grid">
+            <label class="field">
+              <span>Amount (mg)</span>
+              <input id="amount-input" name="amount" type="number" min="1" step="1" placeholder="100" required>
+            </label>
+
+            <label class="field">
+              <span>Intake time</span>
+              <input id="time-input" name="time" type="time" required>
+            </label>
+
+            <label class="field field-wide">
+              <span>Label / source</span>
+              <input id="label-input" name="label" type="text" maxlength="40" placeholder="Coffee, Espresso, Energy drink">
+            </label>
+          </div>
+
+          <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">Add entry</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel settings-panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Settings</p>
+            <h2>Metabolism assumptions</h2>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <label class="field">
+            <span>Half-life (hours)</span>
+            <input id="half-life-input" type="number" min="1" max="24" step="0.5">
+          </label>
+
+          <div class="field">
+            <span>Body weight</span>
+            <div class="weight-input-group">
+              <input id="body-weight-input" type="number" min="1" step="0.1">
+              <select id="body-weight-unit-input" aria-label="Body weight unit">
+                <option value="lbs">lbs</option>
+                <option value="kg">kg</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Bedtime</span>
+            <input id="bedtime-input" type="time">
+          </label>
+        </div>
+
+        <p class="settings-help">
+          Remaining caffeine is estimated with
+          <code>dose * 0.5^(elapsedHours / halfLifeHours)</code>.
+        </p>
+      </section>
+
+      <section class="summary-grid" aria-label="Summary values">
+        <article class="summary-card">
+          <p class="summary-label">Consumed today</p>
+          <p id="total-today" class="summary-value">0 mg</p>
+          <p class="summary-meta">Daily total from logged entries</p>
+        </article>
+
+        <article class="summary-card">
+          <p class="summary-label">Current level</p>
+          <p id="current-level" class="summary-value">0 mg</p>
+          <p id="current-mgkg" class="summary-subvalue">0.00 mg/kg</p>
+          <p id="current-effect" class="summary-meta">Below noticeable range</p>
+        </article>
+
+        <article class="summary-card">
+          <p class="summary-label">Peak today</p>
+          <p id="peak-level" class="summary-value">0 mg</p>
+          <p id="peak-mgkg" class="summary-subvalue">0.00 mg/kg</p>
+          <p id="peak-effect" class="summary-meta">Below noticeable range</p>
+        </article>
+
+        <article class="summary-card">
+          <p class="summary-label">At bedtime</p>
+          <p id="bedtime-level" class="summary-value">0 mg</p>
+          <p id="bedtime-mgkg" class="summary-subvalue">0.00 mg/kg</p>
+          <p id="bedtime-effect" class="summary-meta">Below noticeable range</p>
+        </article>
+      </section>
+
+      <section class="panel guidance-panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Intensity guide</p>
+            <h2>How mg/kg levels tend to feel</h2>
+          </div>
+          <p class="section-note">These are lightweight interpretation bands, not medical advice.</p>
+        </div>
+
+        <div class="guide-grid">
+          <article class="guide-pill">
+            <span class="guide-range">1–2 mg/kg</span>
+            <span class="guide-copy">Mild alertness</span>
+          </article>
+          <article class="guide-pill">
+            <span class="guide-range">3–6 mg/kg</span>
+            <span class="guide-copy">Strong cognitive/physical boost</span>
+          </article>
+          <article class="guide-pill">
+            <span class="guide-range">&gt;6 mg/kg</span>
+            <span class="guide-copy">Jittery, diminishing returns</span>
+          </article>
+          <article class="guide-pill">
+            <span class="guide-range">~10+ mg/kg</span>
+            <span class="guide-copy">Pushing into uncomfortable territory</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Daily chart</p>
+            <h2>Estimated caffeine through the day</h2>
+          </div>
+          <p class="section-note">Updated automatically when entries or settings change.</p>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="caffeine-chart" aria-label="Caffeine level chart"></canvas>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Logged doses</p>
+            <h2>Today’s entries</h2>
+          </div>
+          <div class="table-actions">
+            <label class="sort-control">
+              <span>Sort</span>
+              <select id="sort-select">
+                <option value="desc">Newest first</option>
+                <option value="asc">Oldest first</option>
+              </select>
+            </label>
+            <button id="clear-all-button" class="button button-secondary" type="button">Clear all</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Label</th>
+                <th>Amount</th>
+                <th aria-label="Actions"></th>
+              </tr>
+            </thead>
+            <tbody id="entries-body"></tbody>
+          </table>
+        </div>
+
+        <p id="empty-state" class="empty-state">No entries yet. Add your first caffeine dose above.</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
